@@ -142,17 +142,8 @@ tr:nth-child(even){
 <h1>CONTROL DE TIEMPOS DE UNIDADES EN PLANTA</h1>
 
 <div class="formulario">
-     <select id="codigo">
-        <option value="">Seleccione un Grupo de carga</option>
-        <option value="OPMOC10401">OPMOC10401</option>
-        <option value="OPMOC10402">OPMOC10402</option>
-        <option value="OPMOC10403">OPMOC10403</option>
-        <option value="OPMOC10404">OPMOC10404</option>
-        <option value="OPMOC10405">OPMOC10405</option>
-        <option value="OPMOC10406">OPMOC10406</option>
-        <option value="OPMOC10407">OPMOC10407</option>
-    </select>
-    <input type="text" id="Codigo SAP de personal" placeholder="Codigo SAP de personal">
+    <input type="text" id="codigo" placeholder="Código de Personal">
+    <input type="text" id="nombre" placeholder="Nombre del Personal">
     <input type="text" id="placa" placeholder="Placa de Unidad">
     <input type="text" id="transportista" placeholder="Transportista">
 </div>
@@ -172,8 +163,8 @@ tr:nth-child(even){
 <thead>
 <tr>
     <th>Fecha</th>
-    <th>Grupo de carga</th>
-    <th>Codigo SAP de personal</th>
+    <th>Código</th>
+    <th>Nombre</th>
     <th>Placa</th>
     <th>Transportista</th>
     <th>Hora Inicio</th>
@@ -244,13 +235,13 @@ function detener(){
 
 async function guardarRegistro(){
 
-    let Grupo de carga = document.getElementById("Grupo de carga").value.trim();
-    let Codigo SAP de personal = document.getElementById("Codigo SAP de personal").value.trim();
+    let codigo = document.getElementById("codigo").value.trim();
+    let nombre = document.getElementById("nombre").value.trim();
     let placa = document.getElementById("placa").value.trim();
     let transportista = document.getElementById("transportista").value.trim();
 
-    if(Grupo de carga === ""){
-        alert("Grupo de Carga");
+    if(codigo === ""){
+        alert("Ingrese Código de Personal");
         return;
     }
 
@@ -272,8 +263,8 @@ async function guardarRegistro(){
     let fila = tabla.insertRow();
 
     fila.insertCell(0).innerText = fecha;
-    fila.insertCell(1).innerText = Grupo de carga;
-    fila.insertCell(2).innerText = Codigo SAP de personal;
+    fila.insertCell(1).innerText = codigo;
+    fila.insertCell(2).innerText = nombre;
     fila.insertCell(3).innerText = placa;
     fila.insertCell(4).innerText = transportista;
     fila.insertCell(5).innerText = horaInicio;
@@ -282,8 +273,8 @@ async function guardarRegistro(){
 
     const datos = {
         fecha,
-        grupo de carga,
-        Codigo SAP de personal,
+        codigo,
+        nombre,
         placa,
         transportista,
         inicio: horaInicio,
@@ -331,8 +322,8 @@ async function guardarRegistro(){
     btnGuardar.disabled = false;
     btnGuardar.innerText = "GUARDAR REGISTRO";
 
-    document.getElementById("Grupo de carga").value = "";
-    document.getElementById("Codigo SAP de personal").value = "";
+    document.getElementById("codigo").value = "";
+    document.getElementById("nombre").value = "";
     document.getElementById("placa").value = "";
     document.getElementById("transportista").value = "";
 
