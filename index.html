@@ -40,9 +40,9 @@ tr:nth-child(even) {background:#f2f2f2}
 <div class="formulario">
 
 <div class="campo">
-<label for="montacarga">Código de montacarga</label>
-<select id="montacarga" required>
-<option value="">Seleccione montacarga</option>
+<label for="Grupo">Grupo de Carga</label>
+<select id="Grupo" required>
+<option value="">Seleccione Grupo de Carga</option>
 <option>OPMOC10401</option>
 <option>OPMOC10402</option>
 <option>OPMOC10403</option>
@@ -97,7 +97,7 @@ tr:nth-child(even) {background:#f2f2f2}
 <thead>
 <tr>
 <th>Fecha</th>
-<th>Montacarga</th>
+<th>Grupo de carga</th>
 <th>Código personal</th>
 <th>Placa</th>
 <th>Transportista</th>
@@ -152,7 +152,7 @@ function botones() {
 }
 
 function iniciar() {
- const montacarga = campo("montacarga").value;
+ const montacarga = campo("Grupo").value;
  const codigo = campo("codigo").value.trim();
  const placa = campo("placa").value.trim().toUpperCase();
  const transportista = campo("transportista").value.trim();
@@ -204,7 +204,7 @@ function mostrarRegistro(registro) {
 
  [
   registro.fecha,
-  registro.montacarga,
+  registro.grupo,
   registro.codigo,
   registro.placa,
   registro.transportista,
@@ -280,7 +280,7 @@ async function guardarRegistro() {
 
  celdaEstado.textContent = datos.estadoSheets;
 
- campo("montacarga").value = "";
+ campo("grupo").value = "";
  campo("codigo").value = "";
  campo("placa").value = "";
  campo("transportista").value = "";
