@@ -13,7 +13,23 @@ h1 {text-align:center;color:#003366}
 .formulario {display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:15px}
 .campo {display:flex;flex-direction:column;gap:6px}
 label {font-weight:bold;color:#003366}
-input,select {padding:12px;border:1px solid #ccc;border-radius:8px;font-size:15px;width:100%}
+input, select {
+    width: 100%;
+    padding: 12px;
+    background-color: #ffffff;
+    color: #003366;
+    border: 1px solid #cccccc;
+    border-radius: 8px;
+    font-size: 15px;
+    font-family: Arial, sans-serif;
+    height: 45px;
+}
+
+input:focus, select:focus {
+    outline: none;
+    border: 2px solid #007bff;
+    background-color: #f0f8ff;
+}
 .cronometro {text-align:center;margin:30px 0}
 #display {font-size:clamp(35px,8vw,65px);font-weight:bold;color:#003366}
 .botones {text-align:center}
@@ -269,7 +285,7 @@ async function guardarRegistro() {
 
   datos.estadoSheets = "Enviado";
   campo("estado").textContent =
-   "Registro enviado correctamente a Google Sheets";
+   "Registro enviado correctamente ";
 
  } catch(error) {
   console.error("Error de envío:",error);
@@ -278,7 +294,7 @@ async function guardarRegistro() {
    "No se pudo confirmar el envío. Exporte a Excel como respaldo.";
  }
 
- celdaEstado.textContent = datos.estadoSheets;
+ celdaEstado.textContent = datos.estado;
 
  campo("montacarga").value = "";
  campo("codigo").value = "";
