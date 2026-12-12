@@ -152,7 +152,7 @@ function botones() {
 }
 
 function iniciar() {
- const montacarga = campo("Grupo").value;
+ const montacarga = campo("montacarga").value;
  const codigo = campo("codigo").value.trim();
  const placa = campo("placa").value.trim().toUpperCase();
  const transportista = campo("transportista").value.trim();
@@ -204,7 +204,7 @@ function mostrarRegistro(registro) {
 
  [
   registro.fecha,
-  registro.grupo,
+  registro.montacarga,
   registro.codigo,
   registro.placa,
   registro.transportista,
@@ -280,7 +280,7 @@ async function guardarRegistro() {
 
  celdaEstado.textContent = datos.estadoSheets;
 
- campo("grupo").value = "";
+ campo("montacarga").value = "";
  campo("codigo").value = "";
  campo("placa").value = "";
  campo("transportista").value = "";
