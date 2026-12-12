@@ -40,15 +40,16 @@ tr:nth-child(even) {background:#f2f2f2}
 <div class="formulario">
 
 <div class="campo">
-<label for="Grupo">Grupo de Carga</label>
-<select id="Grupo" required>
-<option>OPMOC10401</option>
-<option>OPMOC10402</option>
-<option>OPMOC10403</option>
-<option>OPMOC10404</option>
-<option>OPMOC10405</option>
-<option>OPMOC10406</option>
-<option>OPMOC10407</option>
+<label for="montacarga">Grupo de Carga</label>
+<select id="montacarga" required>
+<option value="" disabled selected>Ingrese grupo de carga</option>
+<option value="OPMOC10401">OPMOC10401</option>
+<option value="OPMOC10402">OPMOC10402</option>
+<option value="OPMOC10403">OPMOC10403</option>
+<option value="OPMOC10404">OPMOC10404</option>
+<option value="OPMOC10405">OPMOC10405</option>
+<option value="OPMOC10406">OPMOC10406</option>
+<option value="OPMOC10407">OPMOC10407</option>
 </select>
 </div>
 
@@ -69,11 +70,12 @@ tr:nth-child(even) {background:#f2f2f2}
 
 <div class="campo">
 <label for="condicion">Condición de unidad</label>
-<select id="condicion">
+<select id="condicion" required>
+<option value="" disabled selected>Ingrese condición de unidad</option>
 <option value="VACÍO">VACÍO</option>
 <option value="CON CARGA">CON CARGA</option>
 </select>
-</div>
+</div
 
 </div>
 
