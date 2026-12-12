@@ -4,349 +4,324 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Control de Tiempos en Planta</title>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-
 <style>
-*{
-    margin:0;
-    padding:0;
-    box-sizing:border-box;
-    font-family:Arial,sans-serif;
-}
-
-body{
-    background:#f4f6f9;
-    padding:20px;
-}
-
-.container{
-    max-width:1200px;
-    margin:auto;
-    background:#fff;
-    padding:25px;
-    border-radius:15px;
-    box-shadow:0 0 15px rgba(0,0,0,.15);
-}
-
-h1{
-    text-align:center;
-    color:#003366;
-    margin-bottom:20px;
-}
-
-.formulario{
-    display:grid;
-    grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
-    gap:15px;
-    margin-bottom:20px;
-}
-
-input{
-    padding:12px;
-    border:1px solid #ccc;
-    border-radius:8px;
-    font-size:15px;
-}
-
-.cronometro{
-    text-align:center;
-    margin:25px 0;
-}
-
-#display{
-    font-size:60px;
-    font-weight:bold;
-    color:#003366;
-}
-
-.botones{
-    text-align:center;
-    margin-bottom:20px;
-}
-
-button{
-    padding:12px 20px;
-    border:none;
-    border-radius:8px;
-    margin:5px;
-    cursor:pointer;
-    font-size:15px;
-    font-weight:bold;
-}
-
-.iniciar{
-    background:#28a745;
-    color:white;
-}
-
-.detener{
-    background:#dc3545;
-    color:white;
-}
-
-.guardar{
-    background:#007bff;
-    color:white;
-}
-
-.excel{
-    background:#198754;
-    color:white;
-}
-
-button:hover{
-    opacity:.9;
-}
-
-button:disabled{
-    background:#999;
-    cursor:not-allowed;
-}
-
-table{
-    width:100%;
-    border-collapse:collapse;
-    margin-top:20px;
-}
-
-th{
-    background:#003366;
-    color:white;
-    padding:10px;
-}
-
-td{
-    padding:10px;
-    border:1px solid #ddd;
-    text-align:center;
-}
-
-tr:nth-child(even){
-    background:#f2f2f2;
-}
-
-.footer{
-    text-align:center;
-    margin-top:20px;
-    color:#666;
-    font-size:12px;
-}
+* {box-sizing:border-box;font-family:Arial,sans-serif}
+body {background:#f4f6f9;padding:20px;margin:0}
+.container {max-width:1200px;margin:auto;background:white;padding:25px;border-radius:15px;box-shadow:0 0 15px #0002}
+h1 {text-align:center;color:#003366}
+.formulario {display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:15px}
+.campo {display:flex;flex-direction:column;gap:6px}
+label {font-weight:bold;color:#003366}
+input,select {padding:12px;border:1px solid #ccc;border-radius:8px;font-size:15px;width:100%}
+.cronometro {text-align:center;margin:30px 0}
+#display {font-size:clamp(35px,8vw,65px);font-weight:bold;color:#003366}
+.botones {text-align:center}
+button {padding:12px 18px;border:0;border-radius:8px;margin:5px;cursor:pointer;color:white;font-weight:bold}
+.iniciar {background:#28a745}
+.detener {background:#dc3545}
+.guardar {background:#007bff}
+.excel {background:#198754}
+button:disabled {background:#999;cursor:not-allowed}
+.tabla-contenedor {overflow-x:auto}
+table {width:100%;border-collapse:collapse;margin-top:25px}
+th {background:#003366;color:white;padding:12px;white-space:nowrap}
+td {padding:10px;border:1px solid #ddd;text-align:center}
+tr:nth-child(even) {background:#f2f2f2}
+.footer {text-align:center;margin-top:25px;color:#666;font-size:12px}
+#estado {text-align:center;margin:15px;font-weight:bold}
 </style>
 </head>
-
 <body>
-
 <div class="container">
 
 <h1>CONTROL DE TIEMPOS DE UNIDADES EN PLANTA</h1>
 
 <div class="formulario">
-    <input type="text" id="codigo" placeholder="Código de Personal">
-    <input type="text" id="nombre" placeholder="Nombre del Personal">
-    <input type="text" id="placa" placeholder="Placa de Unidad">
-    <input type="text" id="transportista" placeholder="Transportista">
+
+<div class="campo">
+<label for="montacarga">Código de montacarga</label>
+<select id="montacarga" required>
+<option value="">Seleccione montacarga</option>
+<option>OPMOC10401</option>
+<option>OPMOC10402</option>
+<option>OPMOC10403</option>
+<option>OPMOC10404</option>
+<option>OPMOC10405</option>
+<option>OPMOC10406</option>
+<option>OPMOC10407</option>
+</select>
+</div>
+
+<div class="campo">
+<label for="codigo">Código de personal</label>
+<input id="codigo" placeholder="Ingrese código de personal">
+</div>
+
+<div class="campo">
+<label for="placa">Placa de unidad</label>
+<input id="placa" placeholder="Ingrese placa">
+</div>
+
+<div class="campo">
+<label for="transportista">Transportista</label>
+<input id="transportista" placeholder="Ingrese transportista">
+</div>
+
+<div class="campo">
+<label for="condicion">Condición de unidad</label>
+<select id="condicion">
+<option value="">Seleccione condición</option>
+<option value="VACÍO">VACÍO</option>
+<option value="CON CARGA">CON CARGA</option>
+</select>
+</div>
+
 </div>
 
 <div class="cronometro">
-    <div id="display">00:00:00</div>
+<div id="display">00:00:00</div>
 </div>
 
 <div class="botones">
-    <button class="iniciar" onclick="iniciar()">INICIAR</button>
-    <button class="detener" onclick="detener()">FINALIZAR</button>
-    <button class="guardar" id="btnGuardar" onclick="guardarRegistro()">GUARDAR REGISTRO</button>
-    <button class="excel" onclick="exportarExcel()">EXPORTAR A EXCEL</button>
+<button class="iniciar" id="btnIniciar" onclick="iniciar()">INICIAR</button>
+<button class="detener" id="btnDetener" onclick="detener()" disabled>FINALIZAR</button>
+<button class="guardar" id="btnGuardar" onclick="guardarRegistro()" disabled>GUARDAR REGISTRO</button>
+<button class="excel" onclick="exportarExcel()">EXPORTAR A EXCEL</button>
 </div>
 
+<div id="estado" role="status" aria-live="polite"></div>
+
+<div class="tabla-contenedor">
 <table id="tabla">
 <thead>
 <tr>
-    <th>Fecha</th>
-    <th>Código</th>
-    <th>Nombre</th>
-    <th>Placa</th>
-    <th>Transportista</th>
-    <th>Hora Inicio</th>
-    <th>Hora Fin</th>
-    <th>Tiempo Total</th>
+<th>Fecha</th>
+<th>Montacarga</th>
+<th>Código personal</th>
+<th>Placa</th>
+<th>Transportista</th>
+<th>Condición</th>
+<th>Hora inicio</th>
+<th>Hora fin</th>
+<th>Tiempo total</th>
+<th>Estado Sheets</th>
 </tr>
 </thead>
 <tbody></tbody>
 </table>
-
-<div class="footer">
-Sistema de Control de Permanencia en Planta
 </div>
 
+<div class="footer">Sistema de Control de Permanencia en Planta</div>
 </div>
 
 <script>
+const URL_APPS_SCRIPT =
+"https://script.google.com/macros/s/AKfycbxZ-EYvfVYtt8y0tLtttKRTbaZ4DyOeu4aJ0NLwTOHejgjLjiVAAQ6102Aq78Oh-kUA/exec";
 
-const URL_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbxZ-EYvfVYtt8y0tLtttKRTbaZ4DyOeu4aJ0NLwTOHejgjLjiVAAQ6102Aq78Oh-kUA/exec";
-
-let segundos = 0;
 let intervalo = null;
+let inicioMs = 0;
+let finMs = 0;
 let horaInicio = "";
 let horaFin = "";
+let estado = "nuevo";
+let datosOperacion = null;
+let registros = [];
 
-function actualizarCronometro(){
-
-    segundos++;
-
-    let horas = Math.floor(segundos / 3600);
-    let minutos = Math.floor((segundos % 3600) / 60);
-    let segs = segundos % 60;
-
-    document.getElementById("display").innerText =
-        String(horas).padStart(2,"0") + ":" +
-        String(minutos).padStart(2,"0") + ":" +
-        String(segs).padStart(2,"0");
+function campo(id) {
+ return document.getElementById(id);
 }
 
-function iniciar(){
-
-    if(intervalo !== null){
-        return;
-    }
-
-    segundos = 0;
-
-    document.getElementById("display").innerText = "00:00:00";
-
-    horaInicio = new Date().toLocaleString();
-    horaFin = "";
-
-    intervalo = setInterval(actualizarCronometro,1000);
+function formatoTiempo(ms) {
+ const total = Math.floor(Math.max(0,ms)/1000);
+ const h = Math.floor(total/3600);
+ const m = Math.floor((total%3600)/60);
+ const s = total%60;
+ return [h,m,s].map(n=>String(n).padStart(2,"0")).join(":");
 }
 
-function detener(){
-
-    if(intervalo === null){
-        alert("Primero debe iniciar el cronómetro.");
-        return;
-    }
-
-    clearInterval(intervalo);
-    intervalo = null;
-
-    horaFin = new Date().toLocaleString();
+function actualizarCronometro() {
+ campo("display").textContent =
+ formatoTiempo(Date.now()-inicioMs);
 }
 
-async function guardarRegistro(){
-
-    let codigo = document.getElementById("codigo").value.trim();
-    let nombre = document.getElementById("nombre").value.trim();
-    let placa = document.getElementById("placa").value.trim();
-    let transportista = document.getElementById("transportista").value.trim();
-
-    if(codigo === ""){
-        alert("Ingrese Código de Personal");
-        return;
-    }
-
-    if(horaInicio === ""){
-        alert("Debe iniciar el cronómetro.");
-        return;
-    }
-
-    if(horaFin === ""){
-        alert("Debe finalizar el cronómetro antes de guardar.");
-        return;
-    }
-
-    let tiempoTotal = document.getElementById("display").innerText;
-    let fecha = new Date().toLocaleDateString();
-
-    let tabla = document.querySelector("#tabla tbody");
-
-    let fila = tabla.insertRow();
-
-    fila.insertCell(0).innerText = fecha;
-    fila.insertCell(1).innerText = codigo;
-    fila.insertCell(2).innerText = nombre;
-    fila.insertCell(3).innerText = placa;
-    fila.insertCell(4).innerText = transportista;
-    fila.insertCell(5).innerText = horaInicio;
-    fila.insertCell(6).innerText = horaFin;
-    fila.insertCell(7).innerText = tiempoTotal;
-
-    const datos = {
-        fecha,
-        codigo,
-        nombre,
-        placa,
-        transportista,
-        inicio: horaInicio,
-        fin: horaFin,
-        tiempo: tiempoTotal
-    };
-
-    console.log("Enviando:", datos);
-
-    const btnGuardar = document.getElementById("btnGuardar");
-
-    btnGuardar.disabled = true;
-    btnGuardar.innerText = "GUARDANDO...";
-
-    try{
-
-        const respuesta = await fetch(URL_APPS_SCRIPT,{
-            method:"POST",
-            headers:{
-                "Content-Type":"text/plain;charset=utf-8"
-            },
-            body:JSON.stringify(datos)
-        });
-
-        const resultado = await respuesta.json();
-
-        console.log(resultado);
-
-        if(resultado.status === "ok"){
-
-            alert("Registro guardado correctamente en Google Sheets.");
-
-        }else{
-
-            throw new Error(resultado.mensaje || "Error desconocido");
-        }
-
-    }catch(error){
-
-        console.error(error);
-
-        alert("Registro guardado en la tabla local. Error al enviar a Google Sheets.");
-    }
-
-    btnGuardar.disabled = false;
-    btnGuardar.innerText = "GUARDAR REGISTRO";
-
-    document.getElementById("codigo").value = "";
-    document.getElementById("nombre").value = "";
-    document.getElementById("placa").value = "";
-    document.getElementById("transportista").value = "";
-
-    segundos = 0;
-
-    document.getElementById("display").innerText = "00:00:00";
-
-    horaInicio = "";
-    horaFin = "";
+function botones() {
+ campo("btnIniciar").disabled = estado !== "nuevo";
+ campo("btnDetener").disabled = estado !== "activo";
+ campo("btnGuardar").disabled = estado !== "finalizado";
 }
 
-function exportarExcel(){
+function iniciar() {
+ const montacarga = campo("montacarga").value;
+ const codigo = campo("codigo").value.trim();
+ const placa = campo("placa").value.trim().toUpperCase();
+ const transportista = campo("transportista").value.trim();
+ const condicion = campo("condicion").value;
 
-    let tabla = document.getElementById("tabla");
+ if (!montacarga || !codigo || !placa ||
+     !transportista || !condicion) {
+  alert("Complete todos los campos antes de iniciar.");
+  return;
+ }
 
-    let libro = XLSX.utils.table_to_book(tabla,{
-        sheet:"Tiempos_Planta"
-    });
+ if (estado !== "nuevo") return;
 
-    XLSX.writeFile(libro,"Control_Tiempos_Planta.xlsx");
+ datosOperacion = {
+  montacarga,codigo,placa,transportista,condicion
+ };
+
+ inicioMs = Date.now();
+ finMs = 0;
+ horaInicio = new Date(inicioMs).toLocaleString("es-PE");
+ horaFin = "";
+
+ estado = "activo";
+ campo("estado").textContent = "Cronómetro en ejecución";
+ botones();
+
+ intervalo = setInterval(actualizarCronometro,250);
 }
 
+function detener() {
+ if (estado !== "activo") return;
+
+ clearInterval(intervalo);
+ intervalo = null;
+
+ finMs = Date.now();
+ horaFin = new Date(finMs).toLocaleString("es-PE");
+
+ campo("display").textContent =
+ formatoTiempo(finMs-inicioMs);
+
+ estado = "finalizado";
+ campo("estado").textContent = "Listo para guardar";
+ botones();
+}
+
+function mostrarRegistro(registro) {
+ const fila = campo("tabla").querySelector("tbody").insertRow();
+
+ [
+  registro.fecha,
+  registro.montacarga,
+  registro.codigo,
+  registro.placa,
+  registro.transportista,
+  registro.condicion,
+  registro.inicio,
+  registro.fin,
+  registro.tiempo,
+  registro.estadoSheets
+ ].forEach(valor=>{
+  fila.insertCell().textContent = valor;
+ });
+
+ return fila;
+}
+
+async function guardarRegistro() {
+ if (estado !== "finalizado") {
+  alert("Primero finalice el cronómetro.");
+  return;
+ }
+
+ estado = "guardando";
+ botones();
+
+ const datos = {
+  id: crypto.randomUUID
+    ? crypto.randomUUID()
+    : String(Date.now())+"-"+Math.random(),
+  fecha: new Date(inicioMs).toLocaleDateString("es-PE"),
+  montacarga: datosOperacion.montacarga,
+  codigo: datosOperacion.codigo,
+  placa: datosOperacion.placa,
+  transportista: datosOperacion.transportista,
+  condicion: datosOperacion.condicion,
+  inicio: horaInicio,
+  fin: horaFin,
+  tiempo: formatoTiempo(finMs-inicioMs),
+  estadoSheets: "Pendiente"
+ };
+
+ registros.push(datos);
+ const fila = mostrarRegistro(datos);
+ const celdaEstado = fila.cells[9];
+
+ try {
+  const respuesta = await fetch(URL_APPS_SCRIPT,{
+   method:"POST",
+   headers:{"Content-Type":"text/plain;charset=utf-8"},
+   body:JSON.stringify(datos),
+   redirect:"follow"
+  });
+
+  if (!respuesta.ok) {
+   throw new Error("HTTP "+respuesta.status);
+  }
+
+  const resultado = await respuesta.json();
+
+  if (resultado.status !== "ok") {
+   throw new Error(resultado.mensaje || "Error al guardar");
+  }
+
+  datos.estadoSheets = "Enviado";
+  campo("estado").textContent =
+   "Registro enviado correctamente a Google Sheets";
+
+ } catch(error) {
+  console.error("Error de envío:",error);
+  datos.estadoSheets = "No confirmado";
+  campo("estado").textContent =
+   "No se pudo confirmar el envío. Exporte a Excel como respaldo.";
+ }
+
+ celdaEstado.textContent = datos.estadoSheets;
+
+ campo("montacarga").value = "";
+ campo("codigo").value = "";
+ campo("placa").value = "";
+ campo("transportista").value = "";
+ campo("condicion").value = "";
+
+ campo("display").textContent = "00:00:00";
+
+ inicioMs = 0;
+ finMs = 0;
+ horaInicio = "";
+ horaFin = "";
+ datosOperacion = null;
+
+ estado = "nuevo";
+ botones();
+}
+
+function exportarExcel() {
+ if (registros.length === 0) {
+  alert("No hay registros para exportar.");
+  return;
+ }
+
+ if (typeof XLSX === "undefined") {
+  alert("No se pudo cargar la biblioteca de Excel.");
+  return;
+ }
+
+ const hoja = XLSX.utils.json_to_sheet(registros);
+ const libro = XLSX.utils.book_new();
+
+ XLSX.utils.book_append_sheet(
+  libro,hoja,"Tiempos_Planta"
+ );
+
+ XLSX.writeFile(
+  libro,"Control_Tiempos_Planta.xlsx"
+ );
+}
+
+botones();
 </script>
-
 </body>
 </html>
