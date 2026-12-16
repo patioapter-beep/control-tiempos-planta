@@ -2,11 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Control de Tiempos en Planta</title>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Control de Tiempos en Planta V2.2</title>
 <style>
 * {
  box-sizing:border-box;
@@ -153,395 +150,201 @@ tr:nth-child(even) {
  margin:15px;
  font-weight:bold;
 }
+
+.monitor {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:15px 0}
+.grupo {background:#eef3f8;color:#003366;text-align:left;margin:0;border:2px solid transparent;min-height:100px;overflow-wrap:anywhere}
+.grupo.seleccionado {border-color:#007bff}
+.grupo.activo {background:#e1f4e7;color:#165b2f}
+.grupo.alerta {background:#ffe4de;color:#9d2525}
+.grupo.finalizado {background:#fff0cf;color:#795400}
+.grupo:disabled {opacity:.7;color:#003366}
+.grupo small {display:block;margin-top:5px;font-weight:normal}
+.panel {border:1px solid #d9e1eb;border-radius:10px;padding:12px;margin:15px 0}
+.panel h2 {font-size:18px;color:#003366;margin:0 0 10px}
+.info {font-size:13px;color:#465b70;line-height:1.5}
+.secundario {background:#526a80}
+.kpis {display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:12px 0}
+.kpi {padding:12px;background:#eef3f8;border-radius:8px;color:#003366}
+.kpi strong {display:block;font-size:22px;margin-top:4px}
+#estado.error {color:#a32222}
+#estado.ok {color:#176c37}
+input:disabled,select:disabled {background:#e8edf2;opacity:1}
+summary {cursor:pointer;font-weight:bold;color:#003366}
+/* V2.2: diseño adaptable, sin cambios en almacenamiento ni sincronización. */
+:root {color-scheme:light; -webkit-text-size-adjust:100%;}
+.container,.panel,.campo,.formulario,.monitor,.kpis,.tabla-contenedor {min-width:0;}
+input,select,button {min-width:0;max-width:100%;font-size:16px;}
+input[type=date],input[type=time] {min-width:0;}
+button {touch-action:manipulation;min-height:44px;}
+button:focus-visible,summary:focus-visible {outline:3px solid #007bff;outline-offset:2px;}
+#display,.kpi strong {font-variant-numeric:tabular-nums;}
+#conexion,#estado,#detalleOperacion,.info {overflow-wrap:anywhere;}
+.operacion {border:1px solid #d9e1eb;border-radius:12px;padding:16px;margin:14px 0;}
+.operacion h2 {font-size:18px;color:#003366;margin:0 0 12px;}
+.botones {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+.botones button,.acciones-secundarias button {margin:0;min-height:48px;}
+.acciones-secundarias {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;}
+@media(max-width:700px) {
+ body {padding:8px;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right));padding-bottom:max(8px,env(safe-area-inset-bottom));}
+ .container {padding:12px;border-radius:12px;box-shadow:0 2px 10px #00336612;}
+ h1 {font-size:clamp(19px,5.5vw,25px);line-height:1.2;margin:4px 0 12px;}
+ .operacion,.panel {padding:12px;margin:12px 0;}
+ .formulario {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+ .operacion .campo:first-child,.operacion .campo:last-child,.panel .campo:has(#fechaReporte),details .campo:has(#endpoint),details .campo:has(#clave) {grid-column:1/-1;}
+ label {font-size:13px;line-height:1.2;}
+ input,select {font-size:16px;height:46px;padding:9px;}
+ .cronometro {margin:14px 0 10px;padding:10px 4px;background:#eef3f8;border-radius:10px;}
+ #display {font-size:clamp(36px,12vw,58px);line-height:1.15;}
+ .botones {grid-template-columns:repeat(2,minmax(0,1fr));}
+ #btnGuardar {grid-column:1/-1;}
+ .botones button,.acciones-secundarias button {font-size:14px;padding:10px 6px;min-height:48px;}
+ #estado {margin:10px 0 0;font-size:13px;line-height:1.4;}
+ .monitor,.kpis {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0;}
+ .grupo {font-size:13px;min-height:68px;padding:9px;line-height:1.3;}
+ .grupo small {font-size:12px;line-height:1.35;}
+ .kpi {padding:9px;font-size:12px;overflow-wrap:anywhere;}
+ .kpi strong {font-size:clamp(16px,4.6vw,22px);}
+ .tabla-contenedor {overflow:visible;}
+ #tabla {display:block;margin-top:12px;}
+ #tabla thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+ #tabla tbody {display:grid;gap:10px;}
+ #tabla tbody tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;background:white;border:1px solid #d9e1eb;border-radius:10px;overflow:hidden;}
+ #tabla td {display:block;min-width:0;text-align:left;border:0;border-bottom:1px solid #edf1f5;padding:8px;font-size:13px;overflow-wrap:anywhere;}
+ #tabla td::before {content:attr(data-label);display:block;font-size:11px;color:#526a80;font-weight:bold;margin-bottom:4px;}
+ #tabla td:nth-child(4),#tabla td:nth-child(8) {font-weight:bold;color:#003366;}
+ #tabla td:nth-last-child(-n+2) {border-bottom:0;}
+ details button {width:100%;margin:8px 0 0;}
+}
+@media(max-width:350px) {
+ .container,.operacion,.panel {padding:9px;}
+ .operacion .formulario {grid-template-columns:minmax(0,1fr);}
+ .grupo {padding:7px;font-size:12px;}
+}
+
 </style>
 </head>
-
 <body>
-
 <div class="container">
-
 <h1>CONTROL DE TIEMPOS DE UNIDADES EN PLANTA</h1>
-
+<div class="info" id="conexion" role="status">Inicializando almacenamiento local...</div>
+<section class="operacion" aria-labelledby="tituloOperacion">
+<h2 id="tituloOperacion">Registrar operación</h2>
 <div class="formulario">
-
-<div class="campo">
-<label for="montacarga">Grupo de Carga</label>
-<select id="montacarga" required>
-<option value="" disabled selected>Ingrese grupo de carga</option>
-<option value="OPMOC10401">OPMOC10401</option>
-<option value="OPMOC10402">OPMOC10402</option>
-<option value="OPMOC10403">OPMOC10403</option>
-<option value="OPMOC10404">OPMOC10404</option>
-<option value="OPMOC10405">OPMOC10405</option>
-<option value="OPMOC10406">OPMOC10406</option>
-<option value="OPMOC10407">OPMOC10407</option>
-</select>
+<div class="campo"><label for="montacarga">Grupo de carga</label><select id="montacarga"><option value="">Seleccione grupo</option></select></div>
+<div class="campo"><label for="codigo">Código de personal</label><input id="codigo" maxlength="20" autocomplete="off" placeholder="Código"></div>
+<div class="campo"><label for="placa">Placa de unidad</label><input id="placa" maxlength="15" autocomplete="off" placeholder="ABC-123" autocapitalize="characters" spellcheck="false"></div>
+<div class="campo"><label for="condicion">Condición de unidad</label><select id="condicion"><option value="">Seleccione condición</option><option>VACÍO</option><option>CON CARGA</option></select></div>
 </div>
-
-<div class="campo">
-<label for="codigo">Código de personal</label>
-<input id="codigo" placeholder="Ingrese código de personal">
-</div>
-
-<div class="campo">
-<label for="placa">Placa de unidad</label>
-<input id="placa" placeholder="Ingrese placa">
-</div>
-
-<div class="campo">
-<label for="condicion">Condición de unidad</label>
-<select id="condicion" required>
-<option value="" disabled selected>Ingrese condición de unidad</option>
-<option value="VACÍO">VACÍO</option>
-<option value="CON CARGA">CON CARGA</option>
-</select>
-</div>
-
-</div>
-
-<div class="cronometro">
-<div id="display">00:00:00</div>
-</div>
-
+<div class="cronometro"><div id="display">00:00:00</div><div class="info" id="detalleOperacion"></div></div>
 <div class="botones">
-
-<button class="iniciar" id="btnIniciar" onclick="iniciar()">
-INICIAR
-</button>
-
-<button class="detener" id="btnDetener" onclick="detener()" disabled>
-FINALIZAR
-</button>
-
-<button class="guardar" id="btnGuardar" onclick="guardarRegistro()" disabled>
-GUARDAR REGISTRO
-</button>
-
-<button class="excel" onclick="exportarExcel()">
-EXPORTAR A EXCEL
-</button>
-
+<button class="iniciar" id="btnIniciar" disabled>INICIAR</button>
+<button class="detener" id="btnDetener" disabled>FINALIZAR</button>
+<button class="guardar" id="btnGuardar" disabled>GUARDAR REGISTRO</button>
 </div>
-
 <div id="estado" role="status" aria-live="polite"></div>
-
-<div class="tabla-contenedor">
-
-<table id="tabla">
-
-<thead>
-<tr>
-<th>Fecha</th>
-<th>Grupo de carga</th>
-<th>Código personal</th>
-<th>Placa</th>
-<th>Condición</th>
-<th>Hora inicio</th>
-<th>Hora fin</th>
-<th>Tiempo total</th>
-<th>Estado Sheets</th>
-</tr>
-</thead>
-
-<tbody></tbody>
-
-</table>
-
+</section>
+<section class="panel">
+<h2>Monitor de grupos de carga</h2>
+<div class="info" id="alcance">Vista local; sin conexión central confirmada.</div>
+<div class="monitor" id="monitor"></div>
+</section>
+<section class="panel">
+<h2>Historial e indicadores</h2>
+<div class="formulario">
+<div class="campo"><label for="fechaReporte">Fecha operativa (Perú)</label><input type="date" id="fechaReporte"></div>
+<div class="campo"><label for="turnoReporte">Turno</label><select id="turnoReporte"><option value="todos">Todos</option><option value="dia">Día</option><option value="noche">Noche</option></select></div>
+<div class="campo"><label for="grupoReporte">Grupo</label><select id="grupoReporte"><option value="todos">Todos</option></select></div>
 </div>
-
-<div class="footer">
-Sistema de Control de Permanencia en Planta
+<div class="info" id="reporteInfo"></div>
+<div class="kpis" id="kpis"></div>
+<div class="acciones-secundarias">
+<button class="excel" id="btnExcel" disabled>EXPORTAR A EXCEL</button>
+<button class="secundario" id="btnSync" disabled>SINCRONIZAR</button>
 </div>
-
+<div class="tabla-contenedor"><table id="tabla"><thead><tr><th>Fecha</th><th>Grupo de carga</th><th>Código personal</th><th>Placa</th><th>Condición</th><th>Hora inicio</th><th>Hora fin</th><th>Tiempo total</th><th>Turno</th><th>Estado Sheets</th></tr></thead><tbody></tbody></table></div>
+</section>
+<details class="panel"><summary>Configuración y conexión central</summary>
+<p class="info">Use la URL de la aplicación web V2 desplegada y la clave configurada por el administrador. La clave se conserva solo durante la sesión de esta pestaña. Sin conexión central, los registros se conservan en este navegador.</p>
+<div class="formulario">
+<div class="campo"><label for="endpoint">URL Apps Script V2</label><input id="endpoint" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"></div>
+<div class="campo"><label for="clave">Clave de acceso</label><input id="clave" type="password" autocomplete="off" maxlength="256"></div>
+<div class="campo"><label for="diaInicio">Inicio turno día</label><input id="diaInicio" type="time" value="07:00"></div>
+<div class="campo"><label for="nocheInicio">Inicio turno noche</label><input id="nocheInicio" type="time" value="19:00"></div>
+<div class="campo"><label for="limite">Alerta por demora (minutos)</label><input id="limite" type="number" min="1" max="1440" value="60"></div>
 </div>
-
+<button class="guardar" id="btnConfig" disabled>APLICAR CONFIGURACIÓN</button>
+<button class="secundario" id="btnRespaldo" disabled>RESPALDO LOCAL COMPLETO (JSON)</button>
+<div class="info">Horario inicial de ejemplo: 07:00–19:00 / 19:00–07:00. Ajuste según sus turnos. La fecha operativa corresponde al inicio del turno, incluso después de medianoche. La alerta inicial es de 60 minutos.</div>
+</details>
+<div class="footer">Sistema de Control de Permanencia en Planta · V2.2 MULTIGRUPO · Perú (America/Lima)</div>
+</div>
 <script>
-
-const URL_APPS_SCRIPT =
-"https://script.google.com/macros/s/AKfycbx4BnJ1MK1ySBYKE1bbb7W_mxOgQEjxVPaYz-tml6go3mPb1D2B89hxuQxtaTBwHB03/exec";
-
-let intervalo = null;
-let inicioMs = 0;
-let finMs = 0;
-let horaInicio = "";
-let horaFin = "";
-let estado = "nuevo";
-let datosOperacion = null;
-let registros = [];
-
-function campo(id) {
- return document.getElementById(id);
-}
-
-function formatoTiempo(ms) {
-
- const total = Math.floor(Math.max(0,ms)/1000);
-
- const h = Math.floor(total/3600);
- const m = Math.floor((total%3600)/60);
- const s = total%60;
-
- return [h,m,s]
- .map(n=>String(n).padStart(2,"0"))
- .join(":");
-}
-
-function actualizarCronometro() {
-
- campo("display").textContent =
- formatoTiempo(Date.now()-inicioMs);
-
-}
-
-function botones() {
-
- campo("btnIniciar").disabled = estado !== "nuevo";
- campo("btnDetener").disabled = estado !== "activo";
- campo("btnGuardar").disabled = estado !== "finalizado";
-
-}
-
-function iniciar() {
-
- const montacarga = campo("montacarga").value;
- const codigo = campo("codigo").value.trim();
- const placa = campo("placa").value.trim().toUpperCase();
- const condicion = campo("condicion").value;
-
- if (!montacarga || !codigo || !placa || !condicion) {
-
-  alert("Complete todos los campos antes de iniciar.");
-  return;
-
- }
-
- if (estado !== "nuevo") return;
-
- datosOperacion = {
-  montacarga,
-  codigo,
-  placa,
-  condicion
- };
-
- inicioMs = Date.now();
- finMs = 0;
-
- horaInicio = new Date(inicioMs).toLocaleString("es-PE");
- horaFin = "";
-
- estado = "activo";
-
- campo("estado").textContent =
- "Cronómetro en ejecución";
-
- botones();
-
- intervalo = setInterval(actualizarCronometro,250);
-
-}
-
-function detener() {
-
- if (estado !== "activo") return;
-
- clearInterval(intervalo);
- intervalo = null;
-
- finMs = Date.now();
-
- horaFin = new Date(finMs).toLocaleString("es-PE");
-
- campo("display").textContent =
- formatoTiempo(finMs-inicioMs);
-
- estado = "finalizado";
-
- campo("estado").textContent =
- "Listo para guardar";
-
- botones();
-
-}
-
-function mostrarRegistro(registro) {
-
- const fila = campo("tabla")
- .querySelector("tbody")
- .insertRow();
-
- [
-  registro.fecha,
-  registro.montacarga,
-  registro.codigo,
-  registro.placa,
-  registro.condicion,
-  registro.inicio,
-  registro.fin,
-  registro.tiempo,
-  registro.estadoSheets
- ].forEach(valor=>{
-
-  fila.insertCell().textContent = valor;
-
- });
-
- return fila;
-
-}
-
-async function guardarRegistro() {
-
- if (estado !== "finalizado") {
-
-  alert("Primero finalice el cronómetro.");
-  return;
-
- }
-
- estado = "guardando";
- botones();
-
- const datos = {
-
-  id: typeof crypto !== "undefined" &&
-      typeof crypto.randomUUID === "function"
-      ? crypto.randomUUID()
-      : String(Date.now())+"-"+Math.random(),
-
-  fecha: new Date(inicioMs).toLocaleDateString("es-PE"),
-
-  montacarga: datosOperacion.montacarga,
-
-  codigo: datosOperacion.codigo,
-
-  placa: datosOperacion.placa,
-
-  condicion: datosOperacion.condicion,
-
-  inicio: horaInicio,
-
-  fin: horaFin,
-
-  tiempo: formatoTiempo(finMs-inicioMs),
-
-  estadoSheets: "Pendiente"
-
- };
-
- registros.push(datos);
-
- const fila = mostrarRegistro(datos);
-
- const celdaEstado = fila.cells[8];
-
- try {
-
-  const respuesta = await fetch(URL_APPS_SCRIPT,{
-
-   method:"POST",
-
-   headers:{
-    "Content-Type":"text/plain;charset=utf-8"
-   },
-
-   body:JSON.stringify(datos),
-
-   redirect:"follow"
-
-  });
-
-  if (!respuesta.ok) {
-
-   throw new Error("HTTP "+respuesta.status);
-
-  }
-
-  const resultado = await respuesta.json();
-
-  if (resultado.status !== "ok") {
-
-   throw new Error(
-    resultado.mensaje || "Error al guardar"
-   );
-
-  }
-
-  datos.estadoSheets = "Enviado";
-
-  campo("estado").textContent =
-  "Registro enviado correctamente";
-
- } catch(error) {
-
-  console.error("Error de envío:",error);
-
-  datos.estadoSheets = "No confirmado";
-
-  campo("estado").textContent =
-  "No se pudo confirmar el envío. Exporte a Excel como respaldo.";
-
- }
-
- celdaEstado.textContent = datos.estadoSheets;
-
- campo("montacarga").value = "";
- campo("codigo").value = "";
- campo("placa").value = "";
- campo("condicion").value = "";
-
- campo("display").textContent = "00:00:00";
-
- inicioMs = 0;
- finMs = 0;
-
- horaInicio = "";
- horaFin = "";
-
- datosOperacion = null;
-
- estado = "nuevo";
-
- botones();
-
-}
-
-function exportarExcel() {
-
- if (registros.length === 0) {
-
-  alert("No hay registros para exportar.");
-  return;
-
- }
-
- if (typeof XLSX === "undefined") {
-
-  alert("No se pudo cargar la biblioteca de Excel.");
-  return;
-
- }
-
- const hoja = XLSX.utils.json_to_sheet(registros);
-
- const libro = XLSX.utils.book_new();
-
- XLSX.utils.book_append_sheet(
-  libro,
-  hoja,
-  "Tiempos_Planta"
- );
-
- XLSX.writeFile(
-  libro,
-  "Control_Tiempos_Planta.xlsx"
- );
-
-}
-
-botones();
-
+'use strict';
+const GRUPOS = Array.from({length:7},(_,i)=>'OPMOC1040'+(i+1));
+const ZONA = 'America/Lima';
+const DB_NAME = 'ControlTiemposPlantaV2';
+const $ = id => document.getElementById(id);
+const fmtFecha = new Intl.DateTimeFormat('en-CA',{timeZone:ZONA,year:'numeric',month:'2-digit',day:'2-digit'});
+const fmtHora = new Intl.DateTimeFormat('es-PE',{timeZone:ZONA,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+let db, listo=false, ocupado=false, sincronizando=false;
+let locales=[], remotos=[], fechaRemota='', ultimaConsulta=0, errorRed='', avisoStorage='';
+let config={endpoint:'',diaInicio:'07:00',nocheInicio:'19:00',limite:60}, clave='';
+let filtroToken=0, colaRefresco=Promise.resolve();
+function fechaLima(ms){const p=Object.fromEntries(fmtFecha.formatToParts(ms).map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}`;}
+function horaLima(ms){return fmtHora.format(ms);}
+function fechaHora(ms){return ms ? fechaLima(ms)+' '+horaLima(ms):'';}
+function fechaAnterior(fecha){const d=new Date(fecha+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10);}
+function turno(ms,dia,noche){const h=horaLima(ms).slice(0,5), f=fechaLima(ms);return h>=dia&&h<noche?{turno:'Día',fechaOperativa:f}: {turno:'Noche',fechaOperativa:h<dia?fechaAnterior(f):f};}
+function formatoTiempo(ms){const s=Math.floor(Math.max(0,ms)/1000);return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,'0')).join(':');}
+function duracion(r){return Math.max(0,(r.finMs||Date.now())-r.inicioMs);}
+function uid(){if(globalThis.crypto?.randomUUID)return crypto.randomUUID();const a=new Uint8Array(16);crypto.getRandomValues(a);return Array.from(a,x=>x.toString(16).padStart(2,'0')).join('');}
+function mensaje(s,error=false){$('estado').textContent=s;$('estado').className=error?'error':'ok';}
+function abrirDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{const d=req.result;d.createObjectStore('operaciones',{keyPath:'id'});d.createObjectStore('config');};req.onsuccess=()=>{const d=req.result;d.onversionchange=()=>{d.close();listo=false;mensaje('La base local cambió. Recargue la página.',true);botones();};resolve(d);};req.onerror=()=>reject(req.error);req.onblocked=()=>reject(new Error('Cierre otras pestañas para abrir la base local.'));});}
+function leer(store,key){return new Promise((resolve,reject)=>{const tx=db.transaction(store,'readonly'), req=key===undefined?tx.objectStore(store).getAll():tx.objectStore(store).get(key);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+function guardarConfig(c){return new Promise((resolve,reject)=>{const tx=db.transaction('config','readwrite');tx.objectStore('config').put(c,'ajustes');tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||new Error('No se guardó la configuración.'));});}
+// Cada transición local se valida y escribe en una transacción atómica.
+function modificar(fn){return new Promise((resolve,reject)=>{const tx=db.transaction('operaciones','readwrite'), st=tx.objectStore('operaciones'), req=st.getAll();let salida, error;req.onsuccess=()=>{try{const cambio=fn(req.result);if(cambio){st.put(cambio);salida=cambio;}}catch(e){error=e;tx.abort();}};tx.oncomplete=()=>resolve(salida);tx.onabort=()=>reject(error||tx.error||new Error('No se guardó en la base local.'));});}
+function pendientes(){return locales.filter(r=>(r.ack||0)<r.version);}
+function localActual(){return locales.find(r=>r.montacarga===$('montacarga').value&&r.estado!=='guardado');}
+function combinado(){const m=new Map(remotos.map(r=>[r.id,r]));for(const r of locales){const anterior=m.get(r.id);if(!anterior||r.version>=anterior.version)m.set(r.id,r);}return [...m.values()];}
+function abiertos(grupo){return combinado().filter(r=>r.montacarga===grupo&&r.estado!=='guardado');}
+function estadoSheets(r){return r.ack===undefined||r.ack>=r.version?'Confirmado':r.errorSync?'Pendiente / '+r.errorSync:'Pendiente';}
+function seleccion(){const r=localActual();if(r){$('codigo').value=r.codigo;$('placa').value=r.placa;$('condicion').value=r.condicion;}else{$('codigo').value='';$('placa').value='';$('condicion').value='';}botones();renderMonitor();tick();}
+function botones(){const r=localActual(), bloqueado=!listo||ocupado, grupo=$('montacarga').value, remoto=grupo&&abiertos(grupo).some(x=>!locales.some(l=>l.id===x.id));$('montacarga').disabled=bloqueado;for(const id of ['codigo','placa','condicion'])$(id).disabled=bloqueado||!!r||!!remoto;$('btnIniciar').disabled=bloqueado||!grupo||!!r||!!remoto;$('btnDetener').disabled=bloqueado||r?.estado!=='activo';$('btnGuardar').disabled=bloqueado||r?.estado!=='finalizado';$('btnExcel').disabled=!listo;$('btnSync').disabled=!listo||sincronizando||!config.endpoint||!clave;$('btnConfig').disabled=bloqueado;$('btnRespaldo').disabled=!listo;}
+function tick(){const r=localActual();$('display').textContent=r?formatoTiempo(duracion(r)):'00:00:00';$('detalleOperacion').textContent=r?(r.estado==='activo'?'En ejecución · '+fechaHora(r.inicioMs):'Finalizado · pendiente de guardar')+ (duracion(r)>=config.limite*60000?' · ALERTA DE TIEMPO':''):'';renderMonitor();}
+function renderMonitor(){const root=$('monitor');const todos=combinado();for(const g of GRUPOS){let b=root.querySelector('[data-grupo="'+g+'"]');if(!b){b=document.createElement('button');b.type='button';b.dataset.grupo=g;b.onclick=()=>{if(!listo||ocupado)return;$('montacarga').value=g;seleccion();};root.append(b);}const ops=todos.filter(r=>r.montacarga===g&&r.estado!=='guardado');const r=ops[0], conflicto=ops.length>1, alerta=r&&duracion(r)>=config.limite*60000;b.className='grupo'+($('montacarga').value===g?' seleccionado':'')+(conflicto||alerta?' alerta':r?' '+r.estado:'');b.disabled=!listo||ocupado;b.replaceChildren(document.createTextNode(g));const small=document.createElement('small');small.textContent=conflicto?'CONFLICTO: '+ops.length+' operaciones':r?(r.estado==='activo'?'En operación':'Por guardar')+' · '+r.placa+' · '+formatoTiempo(duracion(r))+(alerta?' · ALERTA':''):(ultimaConsulta&&Date.now()-ultimaConsulta<60000?'Sin operación registrada':'Sin operación local visible');b.append(small);}}
+function registrosReporte(){const f=$('fechaReporte').value,t=$('turnoReporte').value,g=$('grupoReporte').value;return combinado().filter(r=>r.estado==='guardado'&&r.fechaOperativa===f&&(t==='todos'||(t==='dia'?'Día':'Noche')===r.turno)&&(g==='todos'||r.montacarga===g)).sort((a,b)=>b.inicioMs-a.inicioMs);}
+function renderReporte(){const rs=registrosReporte(), tbody=$('tabla').querySelector('tbody');tbody.replaceChildren();for(const r of rs){const fila=tbody.insertRow();const valores=[fechaLima(r.inicioMs),r.montacarga,r.codigo,r.placa,r.condicion,fechaHora(r.inicioMs),fechaHora(r.finMs),formatoTiempo(duracion(r)),r.turno,estadoSheets(r)];const titulos=$('tabla').tHead.rows[0].cells;valores.forEach((v,i)=>{const celda=fila.insertCell();celda.textContent=v;celda.dataset.label=titulos[i].textContent;});}const total=rs.reduce((s,r)=>s+duracion(r),0), promedio=rs.length?total/rs.length:0;const k=$('kpis');k.replaceChildren();for(const [n,v] of [['Unidades registradas',rs.length],['Tiempo acumulado',formatoTiempo(total)],['Promedio de atención',formatoTiempo(promedio)],['Fuera de umbral',rs.filter(r=>duracion(r)>=config.limite*60000).length]]){const d=document.createElement('div');d.className='kpi';d.textContent=n;const b=document.createElement('strong');b.textContent=v;d.append(b);k.append(d);}$('reporteInfo').textContent=(fechaRemota===$('fechaReporte').value&&ultimaConsulta&&Date.now()-ultimaConsulta<60000?'Incluye datos centrales de la última consulta exitosa.':'Vista local o central desactualizada; puede estar incompleta.')+' Se filtra por fecha operativa y turno de inicio.';}
+function renderConexion(){const p=pendientes().length;$('conexion').textContent=(navigator.onLine?'Red disponible':'Sin conexión')+' · '+p+' operación(es) pendiente(s) de sincronizar'+(sincronizando?' · Sincronizando...':'')+(errorRed?' · '+errorRed:'')+(avisoStorage?' · '+avisoStorage:'');$('alcance').textContent=ultimaConsulta?'Última consulta central: '+fechaHora(ultimaConsulta)+(Date.now()-ultimaConsulta>60000?' (desactualizada)':'')+'. Las operaciones sin internet pueden no aparecer.':'Vista local; sin consulta central confirmada.';}
+function refrescar(){const tarea=colaRefresco.catch(()=>{}).then(async()=>{const id=localActual()?.id;locales=await leer('operaciones');if(id!==localActual()?.id)seleccion();botones();renderReporte();renderConexion();tick();});colaRefresco=tarea;return tarea;}
+function fallo(e){console.error(e);mensaje(e.message||String(e),true);}
+async function accion(fn){if(!listo||ocupado)return;ocupado=true;botones();try{await fn();await refrescar();}catch(e){fallo(e);}finally{ocupado=false;botones();}void sincronizar();}
+function validarCampos(c,p,cond,g){if(!GRUPOS.includes(g)||!c||!p||!cond)throw new Error('Complete todos los campos antes de iniciar.');if(!/^[A-Za-z0-9][A-Za-z0-9._-]{0,19}$/.test(c))throw new Error('Código inválido: use letras, números, punto, guion o guion bajo (máx. 20).');if(!/^[A-Z0-9][A-Z0-9 -]{0,14}$/.test(p))throw new Error('Placa inválida: use letras, números, espacios o guiones (máx. 15).');if(!['VACÍO','CON CARGA'].includes(cond))throw new Error('Condición inválida.');}
+async function iniciar(){await accion(async()=>{const g=$('montacarga').value,c=$('codigo').value.trim(),p=$('placa').value.trim().toUpperCase(),cond=$('condicion').value;validarCampos(c,p,cond,g);if(abiertos(g).length)throw new Error('El grupo ya tiene una operación visible.');const ms=Date.now();await modificar(rs=>{if(rs.some(r=>r.montacarga===g&&r.estado!=='guardado'))throw new Error('Ya existe una operación local para este grupo.');return {id:uid(),montacarga:g,codigo:c,placa:p,condicion:cond,inicioMs:ms,finMs:0,estado:'activo',version:1,ack:0,diaInicio:config.diaInicio,nocheInicio:config.nocheInicio,...turno(ms,config.diaInicio,config.nocheInicio)};});mensaje('Cronómetro iniciado y protegido en almacenamiento local.');});}
+async function detener(){await accion(async()=>{const id=localActual()?.id;if(!id)return;await modificar(rs=>{const r=rs.find(x=>x.id===id);if(!r||r.estado!=='activo')throw new Error('La operación ya cambió de estado.');const fin=Date.now();if(fin<r.inicioMs)throw new Error('El reloj del dispositivo retrocedió. Corrija la hora antes de finalizar.');return {...r,finMs:fin,estado:'finalizado',version:2,errorSync:''};});mensaje('Operación finalizada. Pulse GUARDAR REGISTRO.');});}
+async function guardarRegistro(){await accion(async()=>{const id=localActual()?.id;if(!id)return;await modificar(rs=>{const r=rs.find(x=>x.id===id);if(!r||r.estado!=='finalizado')throw new Error('Primero finalice el cronómetro.');return {...r,estado:'guardado',version:3,errorSync:''};});mensaje('Registro guardado en este dispositivo. Se sincronizará con Google Sheets cuando sea posible.');});}
+function urlValida(url){return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url);}
+async function api(payload){const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),12000);try{const r=await fetch(config.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:'PLANTA_V2',clave,...payload}),redirect:'follow',cache:'no-store',signal:controller.signal});if(!r.ok)throw new Error('HTTP '+r.status);const data=await r.json();if(data.api!=='PLANTA_V2'||data.status!=='ok'){const e=new Error(data.api==='PLANTA_V2'?(data.mensaje||'Solicitud rechazada'):'Servidor no compatible con V2');e.rechazo=data.api==='PLANTA_V2';throw e;}return data;}finally{clearTimeout(timeout);}}
+function enviarDatos(r){const {id,montacarga,codigo,placa,condicion,inicioMs,finMs,estado,version,diaInicio,nocheInicio,fechaOperativa,turno}=r;return {id,montacarga,codigo,placa,condicion,inicioMs,finMs,estado,version,diaInicio,nocheInicio,fechaOperativa,turno};}
+async function sincronizar(){if(!listo||sincronizando||!config.endpoint||!clave||!navigator.onLine)return;sincronizando=true;botones();renderConexion();try{await api({accion:'ping'});const cola=(await leer('operaciones')).filter(r=>(r.ack||0)<r.version).sort((a,b)=>a.inicioMs-b.inicioMs);for(const r of cola){try{const resp=await api({accion:'upsert',registro:enviarDatos(r)});if(resp.id!==r.id||resp.version!==r.version)throw new Error('Confirmación incompatible');await modificar(rs=>{const actual=rs.find(x=>x.id===r.id);return actual?{...actual,ack:Math.max(actual.ack||0,r.version),errorSync:''}:null;});}catch(e){await modificar(rs=>{const actual=rs.find(x=>x.id===r.id);return actual?{...actual,errorSync:e.rechazo?'Rechazado por servidor':'No confirmado'}:null;});if(!e.rechazo)throw e;}}errorRed='';await consultarCentral();}catch(e){errorRed=e.name==='AbortError'?'Tiempo de espera agotado; se reintentará':'Sincronización no confirmada: '+e.message;console.warn(e);}finally{sincronizando=false;try{await refrescar();}catch(e){fallo(e);}botones();renderConexion();}}
+async function consultarCentral(){const fecha=$('fechaReporte').value, token=++filtroToken;const resp=await api({accion:'listar',fecha});if(token!==filtroToken||fecha!==$('fechaReporte').value)return;if(!Array.isArray(resp.registros))throw new Error('Historial central inválido');remotos=resp.registros;fechaRemota=fecha;ultimaConsulta=Date.now();errorRed='';}
+async function aplicarConfig(){if(sincronizando){mensaje('Espere a que termine la sincronización antes de cambiar la configuración.',true);return;}await accion(async()=>{const endpoint=$('endpoint').value.trim(),d=$('diaInicio').value,n=$('nocheInicio').value,l=Number($('limite').value),c=$('clave').value;if(endpoint&&!urlValida(endpoint))throw new Error('Ingrese una URL válida de Apps Script terminada en /exec.');if(c&&c.length<16)throw new Error('La clave de acceso debe tener al menos 16 caracteres.');if(!d||!n||d>=n||!Number.isInteger(l)||l<1||l>1440)throw new Error('Revise horarios y límite de alerta.');if(config.endpoint&&config.endpoint!==endpoint&&locales.length)throw new Error('No se puede cambiar de servidor con registros en esta base. Exporte un respaldo y use otro perfil de navegador si cambia de sistema.');const nueva={endpoint,diaInicio:d,nocheInicio:n,limite:l};await guardarConfig(nueva);if(config.endpoint!==endpoint||clave!==c){remotos=[];ultimaConsulta=0;fechaRemota='';}config=nueva;clave=c;try{sessionStorage.setItem('plantaV2Clave',clave);}catch{}mensaje('Configuración guardada. Los horarios nuevos se aplican a las próximas operaciones.');});}
+// Exportación XLSX nativa: ZIP sin compresión, XML de Office y CRC32. Sin CDN.
+function descargar(contenido,nombre,tipo){const url=URL.createObjectURL(new Blob([contenido],{type:tipo})),a=document.createElement('a');a.href=url;a.download=nombre;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function filasExport(rs){return rs.map(r=>({'ID':r.id,'Fecha':fechaLima(r.inicioMs),'Fecha operativa':r.fechaOperativa,'Grupo de carga':r.montacarga,'Código personal':r.codigo,'Placa':r.placa,'Condición':r.condicion,'Hora inicio':fechaHora(r.inicioMs),'Hora fin':fechaHora(r.finMs),'Tiempo total':formatoTiempo(duracion(r)),'Duración segundos':Math.floor(duracion(r)/1000),'Turno':r.turno,'Estado operación':r.estado,'Estado Sheets':estadoSheets(r)}));}
+const encoder=new TextEncoder();
+const crcTabla=Array.from({length:256},(_,i)=>{for(let j=0;j<8;j++)i=(i&1)?(0xedb88320^(i>>>1)):(i>>>1);return i>>>0;});
+function crc32(bytes){let c=0xffffffff;for(const b of bytes)c=(c>>>8)^crcTabla[(c^b)&255];return (c^0xffffffff)>>>0;}
+function zipArchivos(archivos){const partes=[],central=[];let offset=0,tamCentral=0;for(const [nombre,contenido] of Object.entries(archivos)){const n=encoder.encode(nombre),d=encoder.encode(contenido),crc=crc32(d),h=new Uint8Array(30+n.length),v=new DataView(h.buffer);v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(12,33,true);v.setUint32(14,crc,true);v.setUint32(18,d.length,true);v.setUint32(22,d.length,true);v.setUint16(26,n.length,true);h.set(n,30);partes.push(h,d);const c=new Uint8Array(46+n.length),cv=new DataView(c.buffer);cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(14,33,true);cv.setUint32(16,crc,true);cv.setUint32(20,d.length,true);cv.setUint32(24,d.length,true);cv.setUint16(28,n.length,true);cv.setUint32(42,offset,true);c.set(n,46);central.push(c);tamCentral+=c.length;offset+=h.length+d.length;}const e=new Uint8Array(22),v=new DataView(e.buffer);v.setUint32(0,0x06054b50,true);v.setUint16(8,central.length,true);v.setUint16(10,central.length,true);v.setUint32(12,tamCentral,true);v.setUint32(16,offset,true);return new Blob([...partes,...central,e],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});}
+function xml(v){return String(v??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function colExcel(i){let s='';for(i++;i;i=Math.floor((i-1)/26))s=String.fromCharCode(65+(i-1)%26)+s;return s;}
+function crearXlsx(data){const cab=Object.keys(data[0]),filas=[cab,...data.map(r=>cab.map(k=>r[k]))],ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main',rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships',pkg='http://schemas.openxmlformats.org/package/2006/relationships',decl='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';const sheet=decl+`<worksheet xmlns="${ns}"><sheetData>`+filas.map((f,i)=>`<row r="${i+1}">`+f.map((v,j)=>{const pos=colExcel(j)+(i+1);return typeof v==='number'&&Number.isFinite(v)?`<c r="${pos}"><v>${v}</v></c>`:`<c r="${pos}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`;}).join('')+'</row>').join('')+'</sheetData></worksheet>';return zipArchivos({'[Content_Types].xml':decl+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>','_rels/.rels':decl+`<Relationships xmlns="${pkg}"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,'xl/workbook.xml':decl+`<workbook xmlns="${ns}" xmlns:r="${rel}"><sheets><sheet name="Tiempos_Planta" sheetId="1" r:id="rId1"/></sheets></workbook>`,'xl/_rels/workbook.xml.rels':decl+`<Relationships xmlns="${pkg}"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,'xl/worksheets/sheet1.xml':sheet});}
+function exportarExcel(){try{const rs=registrosReporte();if(!rs.length){mensaje('No hay registros para el filtro seleccionado.',true);return;}const blob=crearXlsx(filasExport(rs));descargar(blob,'Control_Tiempos_'+$('fechaReporte').value+'_'+$('turnoReporte').value+'.xlsx',blob.type);mensaje('Archivo Excel generado sin dependencias externas.');}catch(e){fallo(e);}}
+async function respaldo(){try{const rs=await leer('operaciones');descargar(JSON.stringify({version:'2.0',exportado:fechaHora(Date.now()),registros:rs},null,2),'Respaldo_Planta_'+fechaLima(Date.now())+'.json','application/json');mensaje('Respaldo local generado; incluye operaciones abiertas y pendientes.');}catch(e){fallo(e);}}
+async function iniciarApp(){try{for(const g of GRUPOS){for(const id of ['montacarga','grupoReporte']){const op=document.createElement('option');op.value=g;op.textContent=g;$(id).append(op);}}$('fechaReporte').value=fechaLima(Date.now());db=await abrirDB();config={...config,...(await leer('config','ajustes')||{})};$('fechaReporte').value=turno(Date.now(),config.diaInicio,config.nocheInicio).fechaOperativa;try{clave=sessionStorage.getItem('plantaV2Clave')||'';}catch{}for(const id of ['endpoint','diaInicio','nocheInicio','limite'])$(id).value=config[id];$('clave').value=clave;locales=await leer('operaciones');listo=true;const abierta=locales.find(r=>r.estado!=='guardado');if(abierta)$('montacarga').value=abierta.montacarga;seleccion();renderReporte();renderConexion();mensaje(abierta?'Operación recuperada del almacenamiento local.':'Sistema listo.');try{if(navigator.storage?.persist){const persistente=await navigator.storage.persist();if(!persistente)avisoStorage='El navegador puede eliminar datos locales si se limpia el almacenamiento.';}}catch{}renderConexion();setInterval(tick,1000);setInterval(()=>refrescar().catch(fallo),3000);setInterval(()=>void sincronizar(),30000);window.addEventListener('online',()=>void sincronizar());window.addEventListener('offline',renderConexion);document.addEventListener('visibilitychange',()=>{if(!document.hidden){void refrescar().catch(fallo);void sincronizar();}});void sincronizar();}catch(e){listo=false;fallo(new Error('Almacenamiento local no disponible. No se habilita el registro para evitar pérdida de datos. '+e.message));botones();}}
+$('montacarga').addEventListener('change',seleccion);$('btnIniciar').onclick=iniciar;$('btnDetener').onclick=detener;$('btnGuardar').onclick=guardarRegistro;$('btnExcel').onclick=exportarExcel;$('btnSync').onclick=sincronizar;$('btnConfig').onclick=aplicarConfig;$('btnRespaldo').onclick=respaldo;
+for(const id of ['fechaReporte','turnoReporte','grupoReporte'])$(id).addEventListener('change',()=>{renderReporte();if(id==='fechaReporte')void sincronizar();});
+void iniciarApp();
 </script>
-
 </body>
 </html>
