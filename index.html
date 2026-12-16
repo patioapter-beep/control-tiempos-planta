@@ -4,51 +4,160 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Control de Tiempos en Planta</title>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
 <style>
-* {box-sizing:border-box;font-family:Arial,sans-serif}
-body {background:#f4f6f9;padding:20px;margin:0}
-.container {max-width:1200px;margin:auto;background:white;padding:25px;border-radius:15px;box-shadow:0 0 15px #0002}
-h1 {text-align:center;color:#003366}
-.formulario {display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:15px}
-.campo {display:flex;flex-direction:column;gap:6px}
-label {font-weight:bold;color:#003366}
+* {
+ box-sizing:border-box;
+ font-family:Arial,sans-serif;
+}
+
+body {
+ background:#f4f6f9;
+ padding:20px;
+ margin:0;
+}
+
+.container {
+ max-width:1200px;
+ margin:auto;
+ background:white;
+ padding:25px;
+ border-radius:15px;
+ box-shadow:0 0 15px #0002;
+}
+
+h1 {
+ text-align:center;
+ color:#003366;
+}
+
+.formulario {
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+ gap:15px;
+}
+
+.campo {
+ display:flex;
+ flex-direction:column;
+ gap:6px;
+}
+
+label {
+ font-weight:bold;
+ color:#003366;
+}
+
 input, select {
-    width: 100%;
-    padding: 12px;
-    background-color: #ffffff;
-    color: #003366;
-    border: 1px solid #cccccc;
-    border-radius: 8px;
-    font-size: 15px;
-    font-family: Arial, sans-serif;
-    height: 45px;
+ width:100%;
+ padding:12px;
+ background-color:#ffffff;
+ color:#003366;
+ border:1px solid #cccccc;
+ border-radius:8px;
+ font-size:15px;
+ font-family:Arial,sans-serif;
+ height:45px;
 }
 
 input:focus, select:focus {
-    outline: none;
-    border: 2px solid #007bff;
-    background-color: #f0f8ff;
+ outline:none;
+ border:2px solid #007bff;
+ background-color:#f0f8ff;
 }
-.cronometro {text-align:center;margin:30px 0}
-#display {font-size:clamp(35px,8vw,65px);font-weight:bold;color:#003366}
-.botones {text-align:center}
-button {padding:12px 18px;border:0;border-radius:8px;margin:5px;cursor:pointer;color:white;font-weight:bold}
-.iniciar {background:#28a745}
-.detener {background:#dc3545}
-.guardar {background:#007bff}
-.excel {background:#198754}
-button:disabled {background:#999;cursor:not-allowed}
-.tabla-contenedor {overflow-x:auto}
-table {width:100%;border-collapse:collapse;margin-top:25px}
-th {background:#003366;color:white;padding:12px;white-space:nowrap}
-td {padding:10px;border:1px solid #ddd;text-align:center}
-tr:nth-child(even) {background:#f2f2f2}
-.footer {text-align:center;margin-top:25px;color:#666;font-size:12px}
-#estado {text-align:center;margin:15px;font-weight:bold}
+
+.cronometro {
+ text-align:center;
+ margin:30px 0;
+}
+
+#display {
+ font-size:clamp(35px,8vw,65px);
+ font-weight:bold;
+ color:#003366;
+}
+
+.botones {
+ text-align:center;
+}
+
+button {
+ padding:12px 18px;
+ border:0;
+ border-radius:8px;
+ margin:5px;
+ cursor:pointer;
+ color:white;
+ font-weight:bold;
+}
+
+.iniciar {
+ background:#28a745;
+}
+
+.detener {
+ background:#dc3545;
+}
+
+.guardar {
+ background:#007bff;
+}
+
+.excel {
+ background:#198754;
+}
+
+button:disabled {
+ background:#999;
+ cursor:not-allowed;
+}
+
+.tabla-contenedor {
+ overflow-x:auto;
+}
+
+table {
+ width:100%;
+ border-collapse:collapse;
+ margin-top:25px;
+}
+
+th {
+ background:#003366;
+ color:white;
+ padding:12px;
+ white-space:nowrap;
+}
+
+td {
+ padding:10px;
+ border:1px solid #ddd;
+ text-align:center;
+}
+
+tr:nth-child(even) {
+ background:#f2f2f2;
+}
+
+.footer {
+ text-align:center;
+ margin-top:25px;
+ color:#666;
+ font-size:12px;
+}
+
+#estado {
+ text-align:center;
+ margin:15px;
+ font-weight:bold;
+}
 </style>
 </head>
+
 <body>
+
 <div class="container">
 
 <h1>CONTROL DE TIEMPOS DE UNIDADES EN PLANTA</h1>
@@ -80,11 +189,6 @@ tr:nth-child(even) {background:#f2f2f2}
 </div>
 
 <div class="campo">
-<label for="transportista">Transportista</label>
-<input id="transportista" placeholder="Ingrese transportista">
-</div>
-
-<div class="campo">
 <label for="condicion">Condición de unidad</label>
 <select id="condicion" required>
 <option value="" disabled selected>Ingrese condición de unidad</option>
@@ -100,23 +204,37 @@ tr:nth-child(even) {background:#f2f2f2}
 </div>
 
 <div class="botones">
-<button class="iniciar" id="btnIniciar" onclick="iniciar()">INICIAR</button>
-<button class="detener" id="btnDetener" onclick="detener()" disabled>FINALIZAR</button>
-<button class="guardar" id="btnGuardar" onclick="guardarRegistro()" disabled>GUARDAR REGISTRO</button>
-<button class="excel" onclick="exportarExcel()">EXPORTAR A EXCEL</button>
+
+<button class="iniciar" id="btnIniciar" onclick="iniciar()">
+INICIAR
+</button>
+
+<button class="detener" id="btnDetener" onclick="detener()" disabled>
+FINALIZAR
+</button>
+
+<button class="guardar" id="btnGuardar" onclick="guardarRegistro()" disabled>
+GUARDAR REGISTRO
+</button>
+
+<button class="excel" onclick="exportarExcel()">
+EXPORTAR A EXCEL
+</button>
+
 </div>
 
 <div id="estado" role="status" aria-live="polite"></div>
 
 <div class="tabla-contenedor">
+
 <table id="tabla">
+
 <thead>
 <tr>
 <th>Fecha</th>
 <th>Grupo de carga</th>
 <th>Código personal</th>
 <th>Placa</th>
-<th>Transportista</th>
 <th>Condición</th>
 <th>Hora inicio</th>
 <th>Hora fin</th>
@@ -124,16 +242,23 @@ tr:nth-child(even) {background:#f2f2f2}
 <th>Estado Sheets</th>
 </tr>
 </thead>
+
 <tbody></tbody>
+
 </table>
+
 </div>
 
-<div class="footer">Sistema de Control de Permanencia en Planta</div>
+<div class="footer">
+Sistema de Control de Permanencia en Planta
+</div>
+
 </div>
 
 <script>
+
 const URL_APPS_SCRIPT =
-"https://script.google.com/macros/s/AKfycbwtvNTguSB2PT4Nr87LbnNZmdD0pMM-ihpKxL3DZgCiXHfc41nqNQJxmSIDRuep1fRU/exec";
+"https://script.google.com/macros/s/AKfycbwd8h7rn06ffZSTU5uOvUASOJ36qBW3AqH6eh2aBr9yEXmHKRXWZyt8ovdoiUwjQttq/exec";
 
 let intervalo = null;
 let inicioMs = 0;
@@ -149,195 +274,274 @@ function campo(id) {
 }
 
 function formatoTiempo(ms) {
+
  const total = Math.floor(Math.max(0,ms)/1000);
+
  const h = Math.floor(total/3600);
  const m = Math.floor((total%3600)/60);
  const s = total%60;
- return [h,m,s].map(n=>String(n).padStart(2,"0")).join(":");
+
+ return [h,m,s]
+ .map(n=>String(n).padStart(2,"0"))
+ .join(":");
 }
 
 function actualizarCronometro() {
+
  campo("display").textContent =
  formatoTiempo(Date.now()-inicioMs);
+
 }
 
 function botones() {
+
  campo("btnIniciar").disabled = estado !== "nuevo";
  campo("btnDetener").disabled = estado !== "activo";
  campo("btnGuardar").disabled = estado !== "finalizado";
+
 }
 
 function iniciar() {
+
  const montacarga = campo("montacarga").value;
  const codigo = campo("codigo").value.trim();
  const placa = campo("placa").value.trim().toUpperCase();
- const transportista = campo("transportista").value.trim();
  const condicion = campo("condicion").value;
 
- if (!montacarga || !codigo || !placa ||
-     !transportista || !condicion) {
+ if (!montacarga || !codigo || !placa || !condicion) {
+
   alert("Complete todos los campos antes de iniciar.");
   return;
+
  }
 
  if (estado !== "nuevo") return;
 
  datosOperacion = {
-  montacarga,codigo,placa,transportista,condicion
+  montacarga,
+  codigo,
+  placa,
+  condicion
  };
 
  inicioMs = Date.now();
  finMs = 0;
+
  horaInicio = new Date(inicioMs).toLocaleString("es-PE");
  horaFin = "";
 
  estado = "activo";
- campo("estado").textContent = "Cronómetro en ejecución";
+
+ campo("estado").textContent =
+ "Cronómetro en ejecución";
+
  botones();
 
  intervalo = setInterval(actualizarCronometro,250);
+
 }
 
 function detener() {
+
  if (estado !== "activo") return;
 
  clearInterval(intervalo);
  intervalo = null;
 
  finMs = Date.now();
+
  horaFin = new Date(finMs).toLocaleString("es-PE");
 
  campo("display").textContent =
  formatoTiempo(finMs-inicioMs);
 
  estado = "finalizado";
- campo("estado").textContent = "Listo para guardar";
+
+ campo("estado").textContent =
+ "Listo para guardar";
+
  botones();
+
 }
 
 function mostrarRegistro(registro) {
- const fila = campo("tabla").querySelector("tbody").insertRow();
+
+ const fila = campo("tabla")
+ .querySelector("tbody")
+ .insertRow();
 
  [
   registro.fecha,
   registro.montacarga,
   registro.codigo,
   registro.placa,
-  registro.transportista,
   registro.condicion,
   registro.inicio,
   registro.fin,
   registro.tiempo,
   registro.estadoSheets
  ].forEach(valor=>{
+
   fila.insertCell().textContent = valor;
+
  });
 
  return fila;
+
 }
 
 async function guardarRegistro() {
+
  if (estado !== "finalizado") {
+
   alert("Primero finalice el cronómetro.");
   return;
+
  }
 
  estado = "guardando";
  botones();
 
  const datos = {
-  id: crypto.randomUUID
-    ? crypto.randomUUID()
-    : String(Date.now())+"-"+Math.random(),
+
+  id: typeof crypto !== "undefined" &&
+      typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : String(Date.now())+"-"+Math.random(),
+
   fecha: new Date(inicioMs).toLocaleDateString("es-PE"),
+
   montacarga: datosOperacion.montacarga,
+
   codigo: datosOperacion.codigo,
+
   placa: datosOperacion.placa,
-  transportista: datosOperacion.transportista,
+
   condicion: datosOperacion.condicion,
+
   inicio: horaInicio,
+
   fin: horaFin,
+
   tiempo: formatoTiempo(finMs-inicioMs),
+
   estadoSheets: "Pendiente"
+
  };
 
  registros.push(datos);
+
  const fila = mostrarRegistro(datos);
- const celdaEstado = fila.cells[9];
+
+ const celdaEstado = fila.cells[8];
 
  try {
+
   const respuesta = await fetch(URL_APPS_SCRIPT,{
+
    method:"POST",
-   headers:{"Content-Type":"text/plain;charset=utf-8"},
+
+   headers:{
+    "Content-Type":"text/plain;charset=utf-8"
+   },
+
    body:JSON.stringify(datos),
+
    redirect:"follow"
+
   });
 
   if (!respuesta.ok) {
+
    throw new Error("HTTP "+respuesta.status);
+
   }
 
   const resultado = await respuesta.json();
 
   if (resultado.status !== "ok") {
-   throw new Error(resultado.mensaje || "Error al guardar");
+
+   throw new Error(
+    resultado.mensaje || "Error al guardar"
+   );
+
   }
 
   datos.estadoSheets = "Enviado";
+
   campo("estado").textContent =
-   "Registro enviado correctamente ";
+  "Registro enviado correctamente";
 
  } catch(error) {
+
   console.error("Error de envío:",error);
+
   datos.estadoSheets = "No confirmado";
+
   campo("estado").textContent =
-   "No se pudo confirmar el envío. Exporte a Excel como respaldo.";
+  "No se pudo confirmar el envío. Exporte a Excel como respaldo.";
+
  }
 
- celdaEstado.textContent = datos.estado;
+ celdaEstado.textContent = datos.estadoSheets;
 
  campo("montacarga").value = "";
  campo("codigo").value = "";
  campo("placa").value = "";
- campo("transportista").value = "";
  campo("condicion").value = "";
 
  campo("display").textContent = "00:00:00";
 
  inicioMs = 0;
  finMs = 0;
+
  horaInicio = "";
  horaFin = "";
+
  datosOperacion = null;
 
  estado = "nuevo";
+
  botones();
+
 }
 
 function exportarExcel() {
+
  if (registros.length === 0) {
+
   alert("No hay registros para exportar.");
   return;
+
  }
 
  if (typeof XLSX === "undefined") {
+
   alert("No se pudo cargar la biblioteca de Excel.");
   return;
+
  }
 
  const hoja = XLSX.utils.json_to_sheet(registros);
+
  const libro = XLSX.utils.book_new();
 
  XLSX.utils.book_append_sheet(
-  libro,hoja,"Tiempos_Planta"
+  libro,
+  hoja,
+  "Tiempos_Planta"
  );
 
  XLSX.writeFile(
-  libro,"Control_Tiempos_Planta.xlsx"
+  libro,
+  "Control_Tiempos_Planta.xlsx"
  );
+
 }
 
 botones();
+
 </script>
+
 </body>
 </html>
