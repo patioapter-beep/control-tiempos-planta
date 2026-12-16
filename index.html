@@ -1,547 +1,87 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Control de Tiempos en Planta</title>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-
-<style>
-* {
- box-sizing:border-box;
- font-family:Arial,sans-serif;
+// CONTROL DE TIEMPOS EN PLANTA V2.0 - Google Apps Script
+// Propiedades del script requeridas: SPREADSHEET_ID y PLANTA_ACCESS_KEY.
+// Nueva hoja Tiempos_Planta_V2: no se borra ni altera el historial anterior.
+const PLANTA_API = 'PLANTA_V2';
+const PLANTA_HOJA = 'Tiempos_Planta_V2';
+const PLANTA_ZONA = 'America/Lima';
+const PLANTA_CAB = ['ID','Fecha','Grupo de carga','Código personal','Placa','Condición','Hora inicio','Hora fin','Tiempo total','Estado Sheets','Estado operación','Versión','Inicio ms','Fin ms','Fecha operativa','Turno','Inicio turno día','Inicio turno noche','Primera recepción servidor','Última actualización servidor'];
+function respuestaPlanta_(obj){return ContentService.createTextOutput(JSON.stringify(Object.assign({api:PLANTA_API},obj))).setMimeType(ContentService.MimeType.JSON);}
+function doGet(){return respuestaPlanta_({status:'error',mensaje:'Use POST desde la aplicación V2.'});}
+function doPost(e){
+  let lock;
+  try{
+    if(!e||!e.postData||!e.postData.contents||e.postData.contents.length>12000)throw new Error('Solicitud inválida.');
+    const req=JSON.parse(e.postData.contents), props=PropertiesService.getScriptProperties();
+    const key=props.getProperty('PLANTA_ACCESS_KEY'), ssid=props.getProperty('SPREADSHEET_ID');
+    if(!key||key.length<16||!ssid)throw new Error('Servidor sin configuración completa.');
+    if(!req||req.api!==PLANTA_API||typeof req.clave!=='string'||req.clave!==key)throw new Error('Acceso no autorizado o protocolo inválido.');
+    if(req.accion==='ping')return respuestaPlanta_({status:'ok'});
+    if(!['upsert','listar'].includes(req.accion))throw new Error('Acción inválida.');
+    if(req.accion==='upsert')validarPlanta_(req.registro);
+    else if(!fechaValidaPlanta_(req.fecha))throw new Error('Fecha de consulta inválida.');
+    lock=LockService.getScriptLock();if(!lock.tryLock(10000))throw new Error('Servidor ocupado. Reintente.');
+    const ss=SpreadsheetApp.openById(ssid), hoja=hojaPlanta_(ss);
+    if(req.accion==='upsert'){
+      const resultado=upsertPlanta_(hoja,req.registro);
+      SpreadsheetApp.flush();
+      return respuestaPlanta_(Object.assign({status:'ok'},resultado));
+    }
+    return respuestaPlanta_({status:'ok',registros:listarPlanta_(hoja,req.fecha)});
+  }catch(error){
+    console.error(String(error.message||error));
+    return respuestaPlanta_({status:'error',mensaje:String(error.message||error)});
+  }finally{if(lock&&lock.hasLock())lock.releaseLock();}
 }
-
-body {
- background:#f4f6f9;
- padding:20px;
- margin:0;
+function fechaPlanta_(ms){return Utilities.formatDate(new Date(ms),PLANTA_ZONA,'yyyy-MM-dd');}
+function horaPlanta_(ms){return Utilities.formatDate(new Date(ms),PLANTA_ZONA,'HH:mm:ss');}
+function fechaHoraPlanta_(ms){return ms?fechaPlanta_(ms)+' '+horaPlanta_(ms):'';}
+function anteriorPlanta_(f){const d=new Date(f+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10);}
+function fechaValidaPlanta_(f){if(typeof f!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(f))return false;const d=new Date(f+'T12:00:00Z');return !isNaN(d.getTime())&&d.toISOString().slice(0,10)===f;}
+function turnoPlanta_(ms,d,n){const h=horaPlanta_(ms).slice(0,5), f=fechaPlanta_(ms);return h>=d&&h<n?{turno:'Día',fechaOperativa:f}:{turno:'Noche',fechaOperativa:h<d?anteriorPlanta_(f):f};}
+function tiempoPlanta_(ms){const s=Math.floor(Math.max(0,ms)/1000);return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,'0')).join(':');}
+function validarPlanta_(r){
+  if(!r||typeof r.id!=='string'||!/^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.test(r.id))throw new Error('ID inválido.');
+  if(typeof r.montacarga!=='string'||!/^OPMOC1040[1-7]$/.test(r.montacarga))throw new Error('Grupo inválido.');
+  if(typeof r.codigo!=='string'||!/^[A-Za-z0-9][A-Za-z0-9._-]{0,19}$/.test(r.codigo))throw new Error('Código inválido.');
+  if(typeof r.placa!=='string'||!/^[A-Z0-9][A-Z0-9 -]{0,14}$/.test(r.placa))throw new Error('Placa inválida.');
+  if(!['VACÍO','CON CARGA'].includes(r.condicion))throw new Error('Condición inválida.');
+  if(!Number.isInteger(r.version)||r.version<1||r.version>3||r.estado!==['','activo','finalizado','guardado'][r.version])throw new Error('Estado inválido.');
+  const max=Date.now()+5*60000, min=Date.UTC(2000,0,1);
+  if(!Number.isSafeInteger(r.inicioMs)||r.inicioMs<min||r.inicioMs>max)throw new Error('Hora inicio inválida. Revise el reloj del dispositivo.');
+  if(!Number.isSafeInteger(r.finMs)||(r.version===1?r.finMs!==0:r.finMs<r.inicioMs||r.finMs>max))throw new Error('Hora fin inválida.');
+  const hora=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
+  if(typeof r.diaInicio!=='string'||typeof r.nocheInicio!=='string'||!hora.test(r.diaInicio)||!hora.test(r.nocheInicio)||r.diaInicio>=r.nocheInicio)throw new Error('Horario inválido.');
+  const t=turnoPlanta_(r.inicioMs,r.diaInicio,r.nocheInicio);
+  if(t.fechaOperativa!==r.fechaOperativa||t.turno!==r.turno)throw new Error('Fecha operativa o turno inválidos.');
 }
-
-.container {
- max-width:1200px;
- margin:auto;
- background:white;
- padding:25px;
- border-radius:15px;
- box-shadow:0 0 15px #0002;
+function hojaPlanta_(ss){
+  let h=ss.getSheetByName(PLANTA_HOJA);
+  if(!h){h=ss.insertSheet(PLANTA_HOJA);h.getRange(1,1,1,PLANTA_CAB.length).setValues([PLANTA_CAB]).setFontWeight('bold').setBackground('#003366').setFontColor('#ffffff');h.setFrozenRows(1);}
+  const actual=h.getRange(1,1,1,PLANTA_CAB.length).getValues()[0];
+  if(actual.some((v,i)=>v!==PLANTA_CAB[i]))throw new Error('Encabezados de hoja V2 modificados. Revise antes de continuar.');
+  return h;
 }
-
-h1 {
- text-align:center;
- color:#003366;
+function registroPlanta_(v){return {id:String(v[0]),montacarga:String(v[2]),codigo:String(v[3]),placa:String(v[4]),condicion:String(v[5]),estado:String(v[10]),version:Number(v[11]),inicioMs:Number(v[12]),finMs:Number(v[13]),fechaOperativa:String(v[14]),turno:String(v[15]),diaInicio:String(v[16]),nocheInicio:String(v[17])};}
+function upsertPlanta_(h,r){
+  const last=h.getLastRow();let fila=0, anterior=null, valores=null;
+  if(last>1){const coincidencias=h.getRange(2,1,last-1,1).createTextFinder(r.id).matchEntireCell(true).matchCase(true).findAll();if(coincidencias.length>1)throw new Error('ID duplicado preexistente; requiere revisión.');if(coincidencias.length){fila=coincidencias[0].getRow();valores=h.getRange(fila,1,1,PLANTA_CAB.length).getValues()[0];anterior=registroPlanta_(valores);}}
+  if(anterior){
+    const fijos=['montacarga','codigo','placa','condicion','inicioMs','diaInicio','nocheInicio','fechaOperativa','turno'];
+    if(fijos.some(k=>anterior[k]!==r[k])||(anterior.version>=2&&r.version>=2&&anterior.finMs!==r.finMs))throw new Error('Conflicto de datos para un ID existente.');
+    if(anterior.version>=r.version)return {id:r.id,version:r.version,versionServidor:anterior.version};
+  }else fila=last+1;
+  if(fila>h.getMaxRows())h.insertRowsAfter(h.getMaxRows(),Math.max(100,fila-h.getMaxRows()));
+  const ahora=new Date().toISOString(), primera=valores?String(valores[18]):ahora;
+  const row=[r.id,fechaPlanta_(r.inicioMs),r.montacarga,r.codigo,r.placa,r.condicion,fechaHoraPlanta_(r.inicioMs),fechaHoraPlanta_(r.finMs),r.finMs?tiempoPlanta_(r.finMs-r.inicioMs):'', 'Confirmado',r.estado,r.version,r.inicioMs,r.finMs,r.fechaOperativa,r.turno,r.diaInicio,r.nocheInicio,primera,ahora];
+  // Formato texto para preservar ceros iniciales, fechas ISO y evitar conversiones.
+  // Las entradas libres están validadas contra caracteres de fórmulas.
+  const rango=h.getRange(fila,1,1,PLANTA_CAB.length);
+  rango.setNumberFormats([row.map((_,i)=>[11,12,13].includes(i)?'0':'@')]);rango.setValues([row]);
+  return {id:r.id,version:r.version,versionServidor:r.version};
 }
-
-.formulario {
- display:grid;
- grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
- gap:15px;
+function listarPlanta_(h,fecha){
+  const last=h.getLastRow();if(last<2)return [];
+  return h.getRange(2,1,last-1,PLANTA_CAB.length).getValues().filter(v=>v[0]&&(v[10]!=='guardado'||String(v[14])===fecha)).map(registroPlanta_);
 }
-
-.campo {
- display:flex;
- flex-direction:column;
- gap:6px;
-}
-
-label {
- font-weight:bold;
- color:#003366;
-}
-
-input, select {
- width:100%;
- padding:12px;
- background-color:#ffffff;
- color:#003366;
- border:1px solid #cccccc;
- border-radius:8px;
- font-size:15px;
- font-family:Arial,sans-serif;
- height:45px;
-}
-
-input:focus, select:focus {
- outline:none;
- border:2px solid #007bff;
- background-color:#f0f8ff;
-}
-
-.cronometro {
- text-align:center;
- margin:30px 0;
-}
-
-#display {
- font-size:clamp(35px,8vw,65px);
- font-weight:bold;
- color:#003366;
-}
-
-.botones {
- text-align:center;
-}
-
-button {
- padding:12px 18px;
- border:0;
- border-radius:8px;
- margin:5px;
- cursor:pointer;
- color:white;
- font-weight:bold;
-}
-
-.iniciar {
- background:#28a745;
-}
-
-.detener {
- background:#dc3545;
-}
-
-.guardar {
- background:#007bff;
-}
-
-.excel {
- background:#198754;
-}
-
-button:disabled {
- background:#999;
- cursor:not-allowed;
-}
-
-.tabla-contenedor {
- overflow-x:auto;
-}
-
-table {
- width:100%;
- border-collapse:collapse;
- margin-top:25px;
-}
-
-th {
- background:#003366;
- color:white;
- padding:12px;
- white-space:nowrap;
-}
-
-td {
- padding:10px;
- border:1px solid #ddd;
- text-align:center;
-}
-
-tr:nth-child(even) {
- background:#f2f2f2;
-}
-
-.footer {
- text-align:center;
- margin-top:25px;
- color:#666;
- font-size:12px;
-}
-
-#estado {
- text-align:center;
- margin:15px;
- font-weight:bold;
-}
-</style>
-</head>
-
-<body>
-
-<div class="container">
-
-<h1>CONTROL DE TIEMPOS DE UNIDADES EN PLANTA</h1>
-
-<div class="formulario">
-
-<div class="campo">
-<label for="montacarga">Grupo de Carga</label>
-<select id="montacarga" required>
-<option value="" disabled selected>Ingrese grupo de carga</option>
-<option value="OPMOC10401">OPMOC10401</option>
-<option value="OPMOC10402">OPMOC10402</option>
-<option value="OPMOC10403">OPMOC10403</option>
-<option value="OPMOC10404">OPMOC10404</option>
-<option value="OPMOC10405">OPMOC10405</option>
-<option value="OPMOC10406">OPMOC10406</option>
-<option value="OPMOC10407">OPMOC10407</option>
-</select>
-</div>
-
-<div class="campo">
-<label for="codigo">Código de personal</label>
-<input id="codigo" placeholder="Ingrese código de personal">
-</div>
-
-<div class="campo">
-<label for="placa">Placa de unidad</label>
-<input id="placa" placeholder="Ingrese placa">
-</div>
-
-<div class="campo">
-<label for="condicion">Condición de unidad</label>
-<select id="condicion" required>
-<option value="" disabled selected>Ingrese condición de unidad</option>
-<option value="VACÍO">VACÍO</option>
-<option value="CON CARGA">CON CARGA</option>
-</select>
-</div>
-
-</div>
-
-<div class="cronometro">
-<div id="display">00:00:00</div>
-</div>
-
-<div class="botones">
-
-<button class="iniciar" id="btnIniciar" onclick="iniciar()">
-INICIAR
-</button>
-
-<button class="detener" id="btnDetener" onclick="detener()" disabled>
-FINALIZAR
-</button>
-
-<button class="guardar" id="btnGuardar" onclick="guardarRegistro()" disabled>
-GUARDAR REGISTRO
-</button>
-
-<button class="excel" onclick="exportarExcel()">
-EXPORTAR A EXCEL
-</button>
-
-</div>
-
-<div id="estado" role="status" aria-live="polite"></div>
-
-<div class="tabla-contenedor">
-
-<table id="tabla">
-
-<thead>
-<tr>
-<th>Fecha</th>
-<th>Grupo de carga</th>
-<th>Código personal</th>
-<th>Placa</th>
-<th>Condición</th>
-<th>Hora inicio</th>
-<th>Hora fin</th>
-<th>Tiempo total</th>
-<th>Estado Sheets</th>
-</tr>
-</thead>
-
-<tbody></tbody>
-
-</table>
-
-</div>
-
-<div class="footer">
-Sistema de Control de Permanencia en Planta
-</div>
-
-</div>
-
-<script>
-
-const URL_APPS_SCRIPT =
-"https://script.google.com/macros/s/AKfycbx4BnJ1MK1ySBYKE1bbb7W_mxOgQEjxVPaYz-tml6go3mPb1D2B89hxuQxtaTBwHB03/exec";
-
-let intervalo = null;
-let inicioMs = 0;
-let finMs = 0;
-let horaInicio = "";
-let horaFin = "";
-let estado = "nuevo";
-let datosOperacion = null;
-let registros = [];
-
-function campo(id) {
- return document.getElementById(id);
-}
-
-function formatoTiempo(ms) {
-
- const total = Math.floor(Math.max(0,ms)/1000);
-
- const h = Math.floor(total/3600);
- const m = Math.floor((total%3600)/60);
- const s = total%60;
-
- return [h,m,s]
- .map(n=>String(n).padStart(2,"0"))
- .join(":");
-}
-
-function actualizarCronometro() {
-
- campo("display").textContent =
- formatoTiempo(Date.now()-inicioMs);
-
-}
-
-function botones() {
-
- campo("btnIniciar").disabled = estado !== "nuevo";
- campo("btnDetener").disabled = estado !== "activo";
- campo("btnGuardar").disabled = estado !== "finalizado";
-
-}
-
-function iniciar() {
-
- const montacarga = campo("montacarga").value;
- const codigo = campo("codigo").value.trim();
- const placa = campo("placa").value.trim().toUpperCase();
- const condicion = campo("condicion").value;
-
- if (!montacarga || !codigo || !placa || !condicion) {
-
-  alert("Complete todos los campos antes de iniciar.");
-  return;
-
- }
-
- if (estado !== "nuevo") return;
-
- datosOperacion = {
-  montacarga,
-  codigo,
-  placa,
-  condicion
- };
-
- inicioMs = Date.now();
- finMs = 0;
-
- horaInicio = new Date(inicioMs).toLocaleString("es-PE");
- horaFin = "";
-
- estado = "activo";
-
- campo("estado").textContent =
- "Cronómetro en ejecución";
-
- botones();
-
- intervalo = setInterval(actualizarCronometro,250);
-
-}
-
-function detener() {
-
- if (estado !== "activo") return;
-
- clearInterval(intervalo);
- intervalo = null;
-
- finMs = Date.now();
-
- horaFin = new Date(finMs).toLocaleString("es-PE");
-
- campo("display").textContent =
- formatoTiempo(finMs-inicioMs);
-
- estado = "finalizado";
-
- campo("estado").textContent =
- "Listo para guardar";
-
- botones();
-
-}
-
-function mostrarRegistro(registro) {
-
- const fila = campo("tabla")
- .querySelector("tbody")
- .insertRow();
-
- [
-  registro.fecha,
-  registro.montacarga,
-  registro.codigo,
-  registro.placa,
-  registro.condicion,
-  registro.inicio,
-  registro.fin,
-  registro.tiempo,
-  registro.estadoSheets
- ].forEach(valor=>{
-
-  fila.insertCell().textContent = valor;
-
- });
-
- return fila;
-
-}
-
-async function guardarRegistro() {
-
- if (estado !== "finalizado") {
-
-  alert("Primero finalice el cronómetro.");
-  return;
-
- }
-
- estado = "guardando";
- botones();
-
- const datos = {
-
-  id: typeof crypto !== "undefined" &&
-      typeof crypto.randomUUID === "function"
-      ? crypto.randomUUID()
-      : String(Date.now())+"-"+Math.random(),
-
-  fecha: new Date(inicioMs).toLocaleDateString("es-PE"),
-
-  montacarga: datosOperacion.montacarga,
-
-  codigo: datosOperacion.codigo,
-
-  placa: datosOperacion.placa,
-
-  condicion: datosOperacion.condicion,
-
-  inicio: horaInicio,
-
-  fin: horaFin,
-
-  tiempo: formatoTiempo(finMs-inicioMs),
-
-  estadoSheets: "Pendiente"
-
- };
-
- registros.push(datos);
-
- const fila = mostrarRegistro(datos);
-
- const celdaEstado = fila.cells[8];
-
- try {
-
-  const respuesta = await fetch(URL_APPS_SCRIPT,{
-
-   method:"POST",
-
-   headers:{
-    "Content-Type":"text/plain;charset=utf-8"
-   },
-
-   body:JSON.stringify(datos),
-
-   redirect:"follow"
-
-  });
-
-  if (!respuesta.ok) {
-
-   throw new Error("HTTP "+respuesta.status);
-
-  }
-
-  const resultado = await respuesta.json();
-
-  if (resultado.status !== "ok") {
-
-   throw new Error(
-    resultado.mensaje || "Error al guardar"
-   );
-
-  }
-
-  datos.estadoSheets = "Enviado";
-
-  campo("estado").textContent =
-  "Registro enviado correctamente";
-
- } catch(error) {
-
-  console.error("Error de envío:",error);
-
-  datos.estadoSheets = "No confirmado";
-
-  campo("estado").textContent =
-  "No se pudo confirmar el envío. Exporte a Excel como respaldo.";
-
- }
-
- celdaEstado.textContent = datos.estadoSheets;
-
- campo("montacarga").value = "";
- campo("codigo").value = "";
- campo("placa").value = "";
- campo("condicion").value = "";
-
- campo("display").textContent = "00:00:00";
-
- inicioMs = 0;
- finMs = 0;
-
- horaInicio = "";
- horaFin = "";
-
- datosOperacion = null;
-
- estado = "nuevo";
-
- botones();
-
-}
-
-function exportarExcel() {
-
- if (registros.length === 0) {
-
-  alert("No hay registros para exportar.");
-  return;
-
- }
-
- if (typeof XLSX === "undefined") {
-
-  alert("No se pudo cargar la biblioteca de Excel.");
-  return;
-
- }
-
- const hoja = XLSX.utils.json_to_sheet(registros);
-
- const libro = XLSX.utils.book_new();
-
- XLSX.utils.book_append_sheet(
-  libro,
-  hoja,
-  "Tiempos_Planta"
- );
-
- XLSX.writeFile(
-  libro,
-  "Control_Tiempos_Planta.xlsx"
- );
-
-}
-
-botones();
-
-</script>
-
-</body>
-</html>
+// Ejecutar manualmente una vez desde el editor para autorizar Sheets y crear la hoja.
+function prepararPlantaV2(){const p=PropertiesService.getScriptProperties(), id=p.getProperty('SPREADSHEET_ID'), k=p.getProperty('PLANTA_ACCESS_KEY');if(!id||!k||k.length<16)throw new Error('Configure SPREADSHEET_ID y PLANTA_ACCESS_KEY (mínimo 16 caracteres).');hojaPlanta_(SpreadsheetApp.openById(id));SpreadsheetApp.flush();}
